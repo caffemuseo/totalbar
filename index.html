@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141412">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="TotalBar">
+<title>TotalBar</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23141412'/%3E%3Crect x='6' y='6' width='88' height='88' rx='18' fill='none' stroke='%2359c4a8' stroke-width='6'/%3E%3Ctext x='50' y='63' font-family='sans-serif' font-size='42' font-weight='bold' fill='%2359c4a8' text-anchor='middle'%3ETB%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%23141412'/%3E%3Crect x='6' y='6' width='88' height='88' rx='18' fill='none' stroke='%2359c4a8' stroke-width='6'/%3E%3Ctext x='50' y='63' font-family='sans-serif' font-size='42' font-weight='bold' fill='%2359c4a8' text-anchor='middle'%3ETB%3C/text%3E%3C/svg%3E">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{box-sizing:border-box;--bg:#141412;--card:#1f1f1c;--tx:#efede6;--mu:#a09d93;--ac:#59c4a8;--ac2:#1f2e2a;--bd:#33322d;--rd:#ef8a7e;color-scheme:dark;
+padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+main{max-width:640px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:0;display:flex;align-items:center;gap:8px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
+select,input,button{font:inherit;color:var(--tx)}
+select,input{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:10px;width:100%}
+.top select{width:auto}
+label{display:block;font-size:13px;color:var(--mu);margin:10px 0 4px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.k{font-size:12px;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
+.v{font-size:22px;font-weight:650;margin-top:2px}
+.s{font-size:13px;color:var(--mu)}
+.pos{color:var(--ac)}.neg{color:var(--rd)}
+.btn{background:var(--ac);color:#141412;border:0;border-radius:10px;padding:12px 16px;width:100%;margin-top:14px;font-weight:700;cursor:pointer}
+.btn.o{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+.btn.sm{width:auto;margin:0;padding:6px 10px;font-size:13px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--bd)}
+.row:last-child{border:0}
+.row small{display:block;color:var(--mu);font-size:12px}
+.bar{height:6px;background:var(--ac2);border-radius:3px;margin-top:5px}
+.bar i{display:block;height:100%;background:var(--ac);border-radius:3px}
+.sc{overflow-x:auto}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--bd);display:flex;padding-bottom:env(safe-area-inset-bottom,0px);z-index:20}
+nav button{flex:1;background:none;border:0;padding:12px 2px;font-size:11px;color:var(--mu)}
+nav button.on{color:var(--ac);font-weight:700}
+textarea{width:100%;min-height:110px;background:var(--card);color:var(--tx);border:1px solid var(--bd);border-radius:10px;padding:8px;font:12px monospace}
+.x{background:none;border:0;color:var(--rd);font-size:18px;padding:0 4px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.seg{display:flex;gap:6px;margin-bottom:12px}.seg button{flex:1;padding:9px 4px;border:1px solid var(--bd);background:var(--card);border-radius:10px;font-size:13px}.seg button.on{background:var(--ac);color:#141412;border-color:var(--ac);font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:14px}th{font-size:11px;color:var(--mu);text-transform:uppercase;text-align:right;font-weight:500;padding:4px 0}td{padding:7px 0;border-top:1px solid var(--bd);text-align:right}th:first-child,td:first-child{text-align:left}
+.badge{font-size:11px;padding:2px 7px;border-radius:99px;background:var(--ac2);color:var(--ac);font-weight:600}
+.badge.warn{background:rgba(239,138,126,.15);color:var(--rd)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<script>
+const K='totalbar_v2';
+const MS=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+const WD=['dom','lun','mar','mer','gio','ven','sab'];
+let S;
+try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+S=S||{base:{inc:{},fat:[]},loc:{inc:{},fat:[]},at:null,driveUpdated:null,gasUrl:'',gasToken:'TotalBar2026'};
+if(!S.gasToken)S.gasToken='TotalBar2026';
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const now=new Date();
+const todayStr=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+let Y=now.getFullYear(),MO=now.getMonth(),tab='home',sub='gio',filt='',msg='',syncing=false,syncStatus='';
+const ymd=d=>new Date(d.getTime()+43200000).toISOString().slice(0,10);
+const nf0=new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+const nf2=new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'});
+const e0=n=>nf0.format(n||0),e2=n=>nf2.format(n||0);
+const pct=(a,b)=>b?((a-b)/b*100):null;
+const pc=p=>p===null?'n.d.':'<span class="'+(p>=0?'pos':'neg')+'">'+(p>=0?'+':'')+p.toFixed(1).replace('.',',')+'%</span>';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function data(){
+  const inc=Object.assign({},S.base.inc,S.loc.inc);
+  const fat=S.base.fat.concat(S.loc.fat);
+  return{inc,fat};
+}
+function yearsList(){
+  const {inc,fat}=data();const s=new Set([now.getFullYear()]);
+  Object.keys(inc).forEach(k=>s.add(+k.slice(0,4)));
+  fat.forEach(f=>s.add(+f.d.slice(0,4)));
+  return [...s].sort((a,b)=>b-a);
+}
+function parseWB(wb){
+  const inc={},fat=[],map={};
+  const rowsOf=n=>{const ws=wb.Sheets[n];let c=-1,d=-1;
+    for(const k in ws){if(k[0]==='!')continue;const p=XLSX.utils.decode_cell(k);if(p.r>c)c=p.r;if(p.c>d)d=p.c}
+    if(c>=0)ws['!ref']=XLSX.utils.encode_range({s:{r:0,c:0},e:{r:c,c:d}});
+    return XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null})};
+  const toD=v=>{if(v instanceof Date)return v;if(typeof v==='number'&&v>30000&&v<70000)return new Date(Math.round((v-25569)*86400000));
+    if(typeof v==='string'){const m=v.trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);if(m)return new Date(Date.UTC(+m[3],+m[2]-1,+m[1]))}return null};
+  const nn=v=>typeof v==='number'?v:(typeof v==='string'&&v.trim()!==''&&!isNaN(parseFloat(v.replace(',','.')))?parseFloat(v.replace(',','.')):null);
+  const cnt={};
+  const fs=wb.SheetNames.filter(n=>/^FATTURE \d{4}$/.test(n));
+  fs.forEach(n=>rowsOf(n).forEach(r=>{if(typeof r[8]==='string'&&typeof r[9]==='string')map[r[8].trim()]=r[9].trim();}));
+  wb.SheetNames.forEach(n=>{
+    if(/^ANNO \d{4}$/.test(n)){
+      rowsOf(n).slice(1,34).forEach(r=>{
+        for(let i=0;i<r.length-2;i++){
+          const dd=toD(r[i]);if(dd&&typeof r[i+1]==='string'&&typeof r[i+2]==='number'&&r[i+2]!==0)inc[ymd(dd)]=r[i+2];
+        }
+      });
+    }
+  });
+  fs.forEach(n=>rowsOf(n).slice(1).forEach(r=>{
+    const dd=toD(r[1]),im=nn(r[3]);if(dd&&typeof r[2]==='string'&&im!==null){cnt[n]=(cnt[n]||0)+1;
+      const f=r[2].trim();
+      let g=(typeof r[6]==='string'&&r[6][0]!=='#')?r[6].trim():(map[f]||'ALTRO');
+      fat.push({n:(r[0] instanceof Date||r[0]===null)?'':String(r[0]).trim(),d:ymd(dd),f:f,i:im,v:nn(r[4])||0,g:g});
+    }
+  }));
+  const fix={};let cy=null;
+  if(wb.Sheets['TOTALI MESE'])rowsOf('TOTALI MESE').forEach(r=>{const l=String(r[0]).trim(),m=l.match(/^ANNO (\d{4})$/);if(m){cy=m[1];fix[cy]={};return}
+    if(cy&&['EXTRA NOIR','PREVIDENZA','CONDOMINIO','PLATEATICO'].includes(l))fix[cy][l]=r.slice(1,13).map(x=>typeof x==='number'?x:0)});
+  return{inc,fat,cnt,fix};
+}
+const fkey=f=>f.n+'|'+f.d+'|'+f.f;
+const fd=s=>s?s.slice(8)+'/'+s.slice(5,7)+'/'+s.slice(0,4):'n.d.';
+
+function applyWorkbook(wb, sourceLabel){
+  const b=parseWB(wb);
+  if(!Object.keys(b.inc).length&&!b.fat.length)throw new Error('Nessun dato riconosciuto');
+  S.base=b;
+  const keys=new Set(b.fat.map(fkey));
+  let rm=0;
+  Object.keys(S.loc.inc).forEach(k=>{if(k in b.inc){delete S.loc.inc[k];rm++}});
+  S.loc.fat=S.loc.fat.filter(f=>{if(keys.has(fkey(f))){rm++;return false}return true});
+  S.at=new Date().toLocaleString('it-IT');save();
+  if(!Object.keys(b.inc).some(k=>+k.slice(0,4)===Y)){const ys=Object.keys(b.inc).map(k=>+k.slice(0,4));if(ys.length)Y=Math.max(...ys)}
+  return 'Sincronizzato ('+sourceLabel+'): '+Object.keys(b.inc).length+' giorni e '+b.fat.length+' fatture. Ultimo incasso: '+fd(Object.keys(b.inc).sort().pop())+'.'+(rm?' '+rm+' inserimenti manuali assorbiti.':'');
+}
+
+async function doImport(file){
+  msg='Lettura file in corso…';render();
+  try{
+    const buf=await file.arrayBuffer();
+    const wb=XLSX.read(buf,{type:'array',cellDates:true});
+    msg=applyWorkbook(wb,'file locale');
+  }catch(e){msg='Errore: '+e.message}
+  render();
+}
+
+async function syncFromDrive(silent=false){
+  if(!S.gasUrl){
+    if(!silent){msg='Inserisci prima l\'URL dello script Google Apps Script qui sotto.';render();}
+    return;
+  }
+  syncing=true;syncStatus='Sincronizzazione…';
+  if(!silent)msg='Connessione a Google Drive…';
+  render();
+  try{
+    const url=S.gasUrl.trim()+(S.gasUrl.includes('?')?'&':'?')+'token='+encodeURIComponent(S.gasToken||'TotalBar2026');
+    const res=await fetch(url);
+    const json=await res.json();
+    if(!json.ok)throw new Error(json.error||'Errore dal server Drive');
+    // Decodifica Base64 -> ArrayBuffer -> XLSX
+    const bin=atob(json.base64);
+    const bytes=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+    const wb=XLSX.read(bytes,{type:'array',cellDates:true});
+    S.driveUpdated=json.lastUpdated;
+    const summary=applyWorkbook(wb,'Drive');
+    syncStatus='Drive OK';
+    if(!silent)msg=summary;
+  }catch(e){
+    syncStatus='Offline/Errore';
+    if(!silent)msg='Errore sincronizzazione Drive: '+e.message;
+  }finally{
+    syncing=false;
+    render();
+  }
+}
+
+async function pushQueueToDrive(){
+  if(!S.gasUrl)return;
+  try{
+    await fetch(S.gasUrl.trim(),{
+      method:'POST',
+      headers:{'Content-Type':'text/plain;charset=utf-8'},
+      body:JSON.stringify({token:S.gasToken||'TotalBar2026',action:'sync_queue',loc:S.loc})
+    });
+  }catch(e){}
+}
+
+function head(){
+  const badge=S.gasUrl
+    ?(syncing?'<span class="badge">Sync…</span>':'<span class="badge" onclick="syncFromDrive(false)" style="cursor:pointer" title="Tocca per aggiornare da Drive">↻ Drive</span>')
+    :'<span class="badge warn" onclick="tab=\'alt\';sub=\'dat\';render()" style="cursor:pointer">Collega Drive</span>';
+  return '<div class="top"><h1>TotalBar '+badge+'</h1><select onchange="Y=+this.value;render()">'+yearsList().map(y=>'<option '+(y===Y?'selected':'')+'>'+y+'</option>').join('')+'</select></div>';
+}
+function home(){
+  const {inc,fat}=data();
+  if(!Object.keys(inc).length&&!fat.length)return head()+'<div class="card"><b>Nessun dato ancora.</b><p class="s">Vai in <b>Altro → Dati</b> per incollare il link di Google Drive (sincronizzazione automatica) oppure per importare manualmente TotalBar.xlsm.</p><button class="btn" onclick="tab=\'alt\';sub=\'dat\';render()">Configura Google Drive</button></div>';
+  const up=todayStr.slice(5);
+  const iY=sumInc(inc,Y),fY=sumFat(fat,Y);
+  const a=sumInc(inc,Y,up),b=sumInc(inc,Y-1,up);
+  let h=head();
+  h+='<div class="grid"><div class="card"><div class="k">Incassi '+Y+'</div><div class="v">'+e0(iY)+'</div></div>';
+  h+='<div class="card"><div class="k">Fatture '+Y+'</div><div class="v">'+e0(fY)+'</div></div></div>';
+  h+='<div class="card"><div class="k">Incassi − fatture</div><div class="v '+(iY-fY>=0?'pos':'neg')+'">'+e0(iY-fY)+'</div>';
+  h+='<div class="s" style="margin-top:6px">Al '+todayStr.slice(8)+'/'+todayStr.slice(5,7)+': '+e0(a)+' contro '+e0(b)+' del '+(Y-1)+' ('+pc(pct(a,b))+')</div></div>';
+  const mi=[],mf=[];for(let m=0;m<12;m++){mi.push(0);mf.push(0)}
+  for(const k in inc)if(+k.slice(0,4)===Y)mi[+k.slice(5,7)-1]+=inc[k];
+  fat.forEach(f=>{if(+f.d.slice(0,4)===Y)mf[+f.d.slice(5,7)-1]+=f.i+f.v});
+  const mx=Math.max(1,...mi);
+  h+='<div class="card"><div class="k" style="margin-bottom:6px">Mese per mese</div>';
+  for(let m=0;m<12;m++){if(!mi[m]&&!mf[m])continue;
+    h+='<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><b>'+MS[m]+'</b><span>'+e0(mi[m])+'</span></div><div class="s" style="display:flex;justify-content:space-between"><span>fatture '+e0(mf[m])+'</span><span class="'+(mi[m]-mf[m]>=0?'pos':'neg')+'">netto '+e0(mi[m]-mf[m])+'</span></div><div class="bar"><i style="width:'+(mi[m]/mx*100)+'%"></i></div></div>';}
+  h+='</div>';
+  const g={};fat.forEach(f=>{if(+f.d.slice(0,4)===Y)g[f.g]=(g[f.g]||0)+f.i+f.v});
+  const ge=Object.entries(g).sort((x,y)=>y[1]-x[1]);
+  if(ge.length){h+='<div class="card"><div class="k" style="margin-bottom:6px">Fatture per gruppo</div>';
+    ge.forEach(([n,v])=>h+='<div class="row"><span>'+esc(n)+'</span><b>'+e0(v)+'</b></div>');h+='</div>';}
+  const yrs=yearsList().filter(y=>y>=2021&&y<=now.getFullYear());
+  if(yrs.length>1){h+='<div class="card sc"><div class="k" style="margin-bottom:6px">Confronto anni (fino a oggi)</div>';
+    yrs.forEach(y=>{const v=sumInc(inc,y,up);h+='<div class="row"><span>'+y+'</span><b>'+e0(v)+'</b></div>';});h+='</div>';}
+  return h;
+}
+function sumInc(inc,y,upto){let t=0;for(const k in inc){if(+k.slice(0,4)===y&&(!upto||k.slice(5)<=upto))t+=inc[k]}return t}
+function sumFat(fat,y,upto){let t=0;fat.forEach(f=>{if(+f.d.slice(0,4)===y&&(!upto||f.d.slice(5)<=upto))t+=f.i+f.v});return t}
+
+function incassi(){
+  const {inc}=data();
+  let h=head()+'<select onchange="MO=+this.value;render()" style="margin-bottom:12px">'+MS.map((m,i)=>'<option value="'+i+'" '+(i===MO?'selected':'')+'>'+m+'</option>').join('')+'</select>';
+  const pre=Y+'-'+String(MO+1).padStart(2,'0');
+  const ks=Object.keys(inc).filter(k=>k.startsWith(pre)).sort();
+  const tot=ks.reduce((s,k)=>s+inc[k],0);
+  h+='<div class="card"><div class="k">Totale '+MS[MO]+'</div><div class="v">'+e0(tot)+'</div><div class="s">'+ks.length+' giorni con incasso</div></div><div class="card">';
+  if(!ks.length)h+='<span class="s">Nessun incasso in questo mese.</span>';
+  ks.forEach(k=>{const d=new Date(k+'T12:00:00');const l=k in S.loc.inc;
+    h+='<div class="row"><span>'+k.slice(8)+'/'+k.slice(5,7)+' <small style="display:inline">'+WD[d.getDay()]+(l?' · da riportare su Excel':'')+'</small></span><span><b>'+e0(inc[k])+'</b>'+(l?' <button class="x" onclick="delInc(\''+k+'\')">×</button>':'')+'</span></div>';});
+  return h+'</div>';
+}
+function fatture(){
+  return head()+'<input placeholder="Cerca fornitore o numero" value="'+esc(filt)+'" oninput="filt=this.value;renderList()" style="margin-bottom:12px"><div id="fl"></div>';
+}
+function listFat(){
+  const {fat}=data();const q=filt.toLowerCase();
+  const L=fat.filter(f=>+f.d.slice(0,4)===Y&&(!q||f.f.toLowerCase().includes(q)||f.n.toLowerCase().includes(q))).sort((a,b)=>a.d<b.d?1:-1);
+  const tot=L.reduce((s,f)=>s+f.i+f.v,0);
+  let h='<div class="card"><div class="k">Totale ('+L.length+' fatture)</div><div class="v">'+e2(tot)+'</div></div><div class="card">';
+  if(!L.length)h+='<span class="s">Nessuna fattura.</span>';
+  L.slice(0,150).forEach(f=>{const loc=S.loc.fat.some(x=>fkey(x)===fkey(f));
+    h+='<div class="row"><span>'+esc(f.f)+'<small>'+f.d.slice(8)+'/'+f.d.slice(5,7)+' · '+esc(f.g)+(f.n?' · n. '+esc(f.n):'')+(loc?' · da riportare su Excel':'')+'</small></span><span style="text-align:right"><b>'+e2(f.i+f.v)+'</b>'+(loc?' <button class="x" onclick="delFat(\''+esc(fkey(f)).replace(/'/g,'')+'\')">×</button>':'')+'</span></div>';});
+  if(L.length>150)h+='<div class="s">Mostrate le prime 150: usa la ricerca.</div>';
+  return h+'</div>';
+}
+function renderList(){const el=document.getElementById('fl');if(el)el.innerHTML=listFat()}
+function add(){
+  const {fat}=data();
+  const sup=[...new Set(fat.map(f=>f.f))].sort();
+  const gr=[...new Set(fat.map(f=>f.g).concat(['ALTRO']))].sort();
+  return head()+
+    '<div class="card"><b>Nuovo incasso</b><label>Data</label><input id="id" type="date" value="'+todayStr+'"><label>Importo (€)</label><input id="ia" type="number" step="0.01" inputmode="decimal"><button class="btn" onclick="addInc()">Salva incasso</button></div>'+
+    '<div class="card"><b>Nuova fattura</b><label>Data</label><input id="fd" type="date" value="'+todayStr+'"><label>Numero fattura</label><input id="fn"><label>Fornitore</label><input id="ff" list="sl" oninput="autoG()"><datalist id="sl">'+sup.map(s=>'<option value="'+esc(s)+'">').join('')+'</datalist><label>Gruppo</label><select id="fg">'+gr.map(g=>'<option>'+esc(g)+'</option>').join('')+'</select><div class="two"><div><label>Imponibile</label><input id="fi" type="number" step="0.01" inputmode="decimal" oninput="tot()"></div><div><label>IVA</label><input id="fv" type="number" step="0.01" inputmode="decimal" oninput="tot()"></div></div><div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px"><button class="btn o sm" onclick="iva22()">IVA 22%</button><b id="ft">Totale € 0,00</b></div><button class="btn" onclick="addFat()">Salva fattura</button></div>'+
+    (msg?'<div class="card pos">'+esc(msg)+'</div>':'');
+}
+function autoG(){const f=document.getElementById('ff').value.trim();const x=data().fat.slice().reverse().find(z=>z.f===f);if(x)document.getElementById('fg').value=x.g}
+function tot(){const i=+document.getElementById('fi').value||0,v=+document.getElementById('fv').value||0;document.getElementById('ft').textContent='Totale '+e2(i+v)}
+function iva22(){const i=+document.getElementById('fi').value||0;document.getElementById('fv').value=(Math.round(i*22)/100).toFixed(2);tot()}
+function addInc(){
+  const d=document.getElementById('id').value,a=parseFloat(document.getElementById('ia').value);
+  if(!d||isNaN(a)){msg='Inserisci data e importo.';return render()}
+  S.loc.inc[d]=a;save();pushQueueToDrive();msg='Incasso del '+d.slice(8)+'/'+d.slice(5,7)+' salvato.';render();
+}
+function addFat(){
+  const d=document.getElementById('fd').value,f=document.getElementById('ff').value.trim(),i=parseFloat(document.getElementById('fi').value);
+  if(!d||!f||isNaN(i)){msg='Servono data, fornitore e imponibile.';return render()}
+  S.loc.fat.push({n:document.getElementById('fn').value.trim(),d:d,f:f,i:i,v:parseFloat(document.getElementById('fv').value)||0,g:document.getElementById('fg').value});
+  save();pushQueueToDrive();msg='Fattura di '+f+' salvata.';render();
+}
+function delInc(k){delete S.loc.inc[k];save();pushQueueToDrive();render()}
+function delFat(k){S.loc.fat=S.loc.fat.filter(f=>esc(fkey(f)).replace(/'/g,'')!==k);save();pushQueueToDrive();render()}
+function exportTxt(){
+  const l=[];
+  Object.keys(S.loc.inc).sort().forEach(k=>l.push('INCASSO\t'+k+'\t'+S.loc.inc[k]));
+  S.loc.fat.forEach(f=>l.push('FATTURA\t'+f.n+'\t'+f.d+'\t'+f.f+'\t'+f.i+'\t'+f.v+'\t'+f.g));
+  return l.join('\n');
+}
+function saveGas(){
+  S.gasUrl=document.getElementById('gurl').value.trim();
+  S.gasToken=document.getElementById('gtok').value.trim()||'TotalBar2026';
+  save();
+  syncFromDrive(false);
+}
+function dati(){
+  const nl=Object.keys(S.loc.inc).length+S.loc.fat.length;
+  return head()+
+    '<div class="card"><b>Sincronizzazione Automatica Google Drive</b><p class="s">Collega lo script Google Apps Script per leggere automaticamente <b>TotalBar.xlsm</b> da Drive a ogni apertura dell\'app.</p>'+
+    '<label>URL Web App (Google Apps Script)</label><input id="gurl" placeholder="https://script.google.com/macros/s/.../exec" value="'+esc(S.gasUrl||'')+'">'+
+    '<label>Token Sicurezza</label><input id="gtok" value="'+esc(S.gasToken||'TotalBar2026')+'">'+
+    '<button class="btn" onclick="saveGas()">Salva e Sincronizza Ora</button>'+
+    '<p class="s" style="margin-top:10px">Ultimo agg.: '+(S.at||'mai')+'<br>Dati caricati: '+Object.keys(S.base.inc).length+' giorni, '+S.base.fat.length+' fatture<br>Ultimo incasso: '+fd(Object.keys(S.base.inc).sort().pop())+' · ultima fattura: '+fd(S.base.fat.map(f=>f.d).sort().pop())+'</p>'+(msg?'<p class="pos">'+esc(msg)+'</p>':'')+'</div>'+
+    '<div class="card"><b>Importazione manuale da file</b><p class="s">Se sei offline o vuoi caricare un file locale manualmente:</p><input id="fi2" type="file" accept=".xlsm,.xlsx" style="display:none" onchange="if(this.files[0])doImport(this.files[0])"><button class="btn o" onclick="document.getElementById(\'fi2\').click()">Scegli TotalBar.xlsm</button></div>'+
+    '<div class="card"><b>Inserimenti da riportare sul PC ('+nl+')</b><p class="s">Quando aggiorni TotalBar.xlsm sul PC, questi inserimenti vengono assorbiti automaticamente alla successiva sincronizzazione.</p><textarea readonly onclick="this.select()">'+esc(exportTxt())+'</textarea><button class="btn o" onclick="copyEx()">Copia elenco</button></div>'+
+    '<div class="card"><b>Azzera dati del telefono</b><p class="s">Cancella cache locale (non tocca il file su Google Drive).</p><button class="btn o" onclick="if(confirm(\'Cancellare cache locale?\')){S.base={inc:{},fat:[]};S.loc={inc:{},fat:[]};S.at=null;save();msg=\'\';render()}">Azzera cache</button></div>';
+}
+function copyEx(){try{navigator.clipboard.writeText(exportTxt());msg='Elenco copiato.'}catch(e){msg='Seleziona il testo e copialo a mano.'}render()}
+const WL=['Domenica','Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato'];
+function netto(){
+  const {inc,fat}=data();const fx=S.base.fix||{},ks=Object.keys(fx).sort();
+  const fk=fx[Y]?String(Y):(ks.filter(k=>+k<Y).pop()||ks[ks.length-1]);const f=fx[fk]||null;
+  const mi=Array(12).fill(0),mf=Array(12).fill(0);
+  for(const k in inc)if(+k.slice(0,4)===Y)mi[+k.slice(5,7)-1]+=inc[k];
+  fat.forEach(x=>{if(+x.d.slice(0,4)===Y)mf[+x.d.slice(5,7)-1]+=x.i+x.v});
+  const L=['EXTRA NOIR','PREVIDENZA','CONDOMINIO','PLATEATICO'];
+  const fv=(l,m)=>f?((f[l]||[])[m]||0):0,fm=m=>L.reduce((s,l)=>s+fv(l,m),0);
+  let ni=0,sf=0,n=0,rows='';const det={};L.forEach(l=>det[l]=0);
+  for(let m=0;m<12;m++){if(!mi[m]&&!mf[m])continue;n++;const a=mi[m]-mf[m],b=fm(m);ni+=a;sf+=b;L.forEach(l=>det[l]+=fv(l,m));
+    rows+='<tr><td>'+MS[m].slice(0,3)+'</td><td>'+e0(a)+'</td><td>'+e0(b)+'</td><td class="'+(a-b>=0?'pos':'neg')+'"><b>'+e0(a-b)+'</b></td></tr>'}
+  let h=head();
+  if(!n)return h+'<div class="card s">Nessun dato per il '+Y+'.</div>';
+  h+='<div class="grid"><div class="card"><div class="k">Netto incassato</div><div class="v">'+e0(ni)+'</div><div class="s">incassi − fatture</div></div><div class="card"><div class="k">Spese fisse</div><div class="v">'+e0(sf)+'</div></div></div>';
+  h+='<div class="card"><div class="k">Netto reale '+Y+'</div><div class="v '+(ni-sf>=0?'pos':'neg')+'">'+e0(ni-sf)+'</div><div class="s">Media mensile '+e0((ni-sf)/n)+(f&&fk!==String(Y)?' · spese fisse come nel '+fk:'')+'</div></div>';
+  h+='<div class="card sc"><table><tr><th>Mese</th><th>Netto inc.</th><th>Fisse</th><th>Netto reale</th></tr>'+rows+'</table></div>';
+  if(f){h+='<div class="card"><div class="k" style="margin-bottom:6px">Spese fisse nel periodo</div>';L.forEach(l=>h+='<div class="row"><span>'+l.charAt(0)+l.slice(1).toLowerCase()+'</span><b>'+e0(det[l])+'</b></div>');h+='</div>'}
+  else h+='<div class="card s">Per vedere le spese fisse sincronizza con Drive.</div>';
+  return h;
+}
+function giorni(){
+  const {inc}=data();
+  const calc=y=>{const s=Array(7).fill(0),c=Array(7).fill(0);for(const k in inc)if(+k.slice(0,4)===y){const d=new Date(k+'T12:00:00').getDay();s[d]+=inc[k];c[d]++}return{s:s,c:c}};
+  const a=calc(Y),b=calc(Y-1),av=(o,d)=>o.c[d]?o.s[d]/o.c[d]:0,O=[1,2,3,4,5,6,0];
+  const mx=Math.max(1,...O.map(d=>av(a,d)));
+  let h=head()+'<div class="card"><div class="k" style="margin-bottom:6px">Media per giorno della settimana, '+Y+'</div>';
+  O.forEach(d=>{h+='<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><b>'+WL[d]+'</b><span>'+e0(av(a,d))+' <small style="display:inline">'+pc(pct(av(a,d),av(b,d)))+'</small></span></div><div class="s">totale '+e0(a.s[d])+' · '+a.c[d]+' giorni</div><div class="bar"><i style="width:'+(av(a,d)/mx*100)+'%"></i></div></div>'});
+  return h+'</div><div class="s" style="padding:0 4px">La percentuale confronta la media con lo stesso giorno del '+(Y-1)+'.</div>';
+}
+function isoW(k){const d=new Date(k+'T12:00:00'),t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())),n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=t.getUTCFullYear();return[y,Math.ceil(((t-Date.UTC(y,0,1))/864e5+1)/7)]}
+function wr(y,w){const m=new Date(Date.UTC(y,0,4)),n=m.getUTCDay()||7;m.setUTCDate(m.getUTCDate()-n+1+(w-1)*7);const e=new Date(m);e.setUTCDate(e.getUTCDate()+6);
+  const f=x=>String(x.getUTCDate()).padStart(2,'0')+'/'+String(x.getUTCMonth()+1).padStart(2,'0');return f(m)+'–'+f(e)}
+function settimane(){
+  const {inc}=data();const W={};
+  for(const k in inc){const a=isoW(k);W[a[0]]=W[a[0]]||{};W[a[0]][a[1]]=(W[a[0]][a[1]]||0)+inc[k]}
+  const mw=Object.keys(W[Y]||{}).map(Number);let w0=mw.length?Math.max(...mw):0;
+  if(Y===now.getFullYear()){const t=new Date(now);t.setDate(t.getDate()-(t.getDay()||7));
+    const a=isoW(new Date(t.getTime()-t.getTimezoneOffset()*60000).toISOString().slice(0,10));if(a[0]===Y)w0=a[1]}
+  let h=head();
+  if(!w0)return h+'<div class="card s">Nessun incasso per il '+Y+'.</div>';
+  const yrs=Object.keys(W).map(Number).filter(y=>y>=2021&&y<=Y).sort((a,b)=>b-a);
+  h+='<div class="card"><div class="k">Settimana '+w0+' a confronto</div><div class="s" style="margin-bottom:6px">'+wr(Y,w0)+' del '+Y+'</div>';
+  yrs.forEach(y=>{const v=(W[y]||{})[w0]||0,p=(W[y-1]||{})[w0]||0;h+='<div class="row"><span>'+y+'</span><span><b>'+e0(v)+'</b> <small style="display:inline">'+(p?pc(pct(v,p)):'')+'</small></span></div>'});
+  const mx=Math.max(1,...Object.values(W[Y]||{}));
+  h+='</div><div class="card"><div class="k" style="margin-bottom:6px">Settimane del '+Y+'</div>';
+  Object.keys(W[Y]||{}).map(Number).sort((a,b)=>b-a).forEach(w=>{const v=W[Y][w],p=(W[Y-1]||{})[w];
+    h+='<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><span><b>Sett. '+w+'</b> <small style="display:inline">'+wr(Y,w)+'</small></span><span><b>'+e0(v)+'</b> <small style="display:inline">'+(p?pc(pct(v,p)):'')+'</small></span></div><div class="bar"><i style="width:'+(v/mx*100)+'%"></i></div></div>'});
+  return h+'</div><div class="s" style="padding:0 4px">Settimane da lunedì a domenica, numerate con lo standard ISO.</div>';
+}
+let cat='',CG=[];
+const pcs=p=>p===null?'n.d.':'<span class="'+(p<=0?'pos':'neg')+'">'+(p>=0?'+':'')+p.toFixed(1).replace('.',',')+'%</span>';
+function categorie(){
+  const {fat}=data();
+  const G=y=>{const o={};fat.forEach(f=>{if(+f.d.slice(0,4)===y){const m=+f.d.slice(5,7)-1;(o[f.g]=o[f.g]||Array(12).fill(0))[m]+=f.i+f.v}});return o};
+  const a=G(Y),b=G(Y-1),sm=x=>x?x.reduce((s,v)=>s+v,0):0;
+  const gs=[...new Set(Object.keys(a).concat(Object.keys(b)))].sort((x,y)=>sm(a[y])-sm(a[x]));
+  let h=head();
+  if(!gs.length)return h+'<div class="card s">Nessuna fattura.</div>';
+  CG=gs;if(!cat||!gs.includes(cat))cat=gs[0];
+  h+='<div class="card sc"><div class="k" style="margin-bottom:6px">Totale per gruppo</div><table><tr><th>Gruppo</th><th>'+Y+'</th><th>'+(Y-1)+'</th><th>Diff.</th></tr>'+
+    gs.map(g=>'<tr><td>'+esc(g)+'</td><td>'+e0(sm(a[g]))+'</td><td>'+e0(sm(b[g]))+'</td><td>'+pcs(pct(sm(a[g]),sm(b[g])))+'</td></tr>').join('')+'</table></div>';
+  h+='<select onchange="cat=CG[+this.value];render()" style="margin-bottom:12px">'+gs.map((g,i)=>'<option value="'+i+'" '+(g===cat?'selected':'')+'>'+esc(g)+'</option>').join('')+'</select>';
+  const A=a[cat]||Array(12).fill(0),B=b[cat]||Array(12).fill(0),mx=Math.max(1,...A,...B);
+  h+='<div class="card"><div class="k" style="margin-bottom:6px">'+esc(cat)+': mese per mese</div>';
+  for(let m=0;m<12;m++){if(!A[m]&&!B[m])continue;
+    h+='<div class="row" style="display:block"><div style="display:flex;justify-content:space-between"><b>'+MS[m]+'</b><span><b>'+e0(A[m])+'</b> <small style="display:inline">'+(B[m]?pcs(pct(A[m],B[m])):'')+'</small></span></div><div class="s">'+(Y-1)+': '+e0(B[m])+'</div><div class="bar"><i style="width:'+(A[m]/mx*100)+'%"></i></div></div>'}
+  return h+'<div class="row"><b>Totale</b><span><b>'+e0(sm(A))+'</b> <small style="display:inline">'+(sm(B)?pcs(pct(sm(A),sm(B))):'')+'</small></span></div></div><div class="s" style="padding:0 4px">Le percentuali confrontano con lo stesso mese del '+(Y-1)+'. In verde se la spesa scende, in rosso se sale.</div>';
+}
+function altro(){
+  const T=[['gio','Giorni'],['set','Settimane'],['cat','Categorie'],['dat','Dati']];
+  return '<div class="seg">'+T.map(x=>'<button class="'+(x[0]===sub?'on':'')+'" onclick="sub=\''+x[0]+'\';render()">'+x[1]+'</button>').join('')+'</div>'+(sub==='dat'?dati():sub==='set'?settimane():sub==='cat'?categorie():giorni());
+}
+const TABS=[['home','Home'],['inc','Incassi'],['fat','Fatture'],['net','Netto'],['add','Aggiungi'],['alt','Altro']];
+function render(){
+  const v={home:home,inc:incassi,fat:fatture,net:netto,add:add,alt:altro}[tab];
+  document.getElementById('app').innerHTML=v();
+  document.getElementById('nav').innerHTML=TABS.map(t=>'<button class="'+(t[0]===tab?'on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>').join('');
+  if(tab==='fat')renderList();
+}
+function go(t){tab=t;if(t!=='add'&&t!=='alt')msg='';render();window.scrollTo(0,0)}
+render();
+// Sincronizzazione silenziosa automatica all'avvio se configurato
+if(S.gasUrl)syncFromDrive(true);
+</script>
+</body>
+</html>
