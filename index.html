@@ -51,13 +51,50 @@ textarea{width:100%;min-height:110px;background:var(--card);color:var(--tx);bord
 table{width:100%;border-collapse:collapse;font-size:14px}th{font-size:11px;color:var(--mu);text-transform:uppercase;text-align:right;font-weight:500;padding:4px 0}td{padding:7px 0;border-top:1px solid var(--bd);text-align:right}th:first-child,td:first-child{text-align:left}
 .badge{font-size:11px;padding:2px 7px;border-radius:99px;background:var(--ac2);color:var(--ac);font-weight:600}
 .badge.warn{background:rgba(239,138,126,.15);color:var(--rd)}
+
+/* Schermata blocco PIN */
+#pinOverlay{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;user-select:none}
+#pinOverlay.hidden{display:none}
+.pin-logo{width:56px;height:56px;border-radius:16px;border:2px solid var(--ac);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;color:var(--ac);margin-bottom:14px}
+.pin-title{font-size:19px;font-weight:700;margin-bottom:4px}
+.pin-sub{font-size:13px;color:var(--mu);margin-bottom:22px;text-align:center;min-height:18px}
+.pin-dots{display:flex;gap:14px;margin-bottom:26px}
+.pin-dots span{width:14px;height:14px;border-radius:50%;border:2px solid var(--bd);transition:all .15s}
+.pin-dots span.fill{background:var(--ac);border-color:var(--ac);transform:scale(1.1)}
+.pin-dots.err span{border-color:var(--rd);background:var(--rd)}
+.pin-pad{display:grid;grid-template-columns:repeat(3,72px);gap:14px}
+.pin-pad button{height:72px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:24px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+.pin-pad button:active{background:var(--ac);color:#141412;border-color:var(--ac)}
+.pin-pad button.ghost{background:transparent;border-color:transparent;font-size:15px;color:var(--mu)}
 </style>
 </head>
 <body>
+<div id="pinOverlay">
+  <div class="pin-logo">TB</div>
+  <div class="pin-title" id="pinTitle">Inserisci PIN</div>
+  <div class="pin-sub" id="pinSub">Sblocca TotalBar</div>
+  <div class="pin-dots" id="pinDots"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+  <div class="pin-pad">
+    <button type="button" onclick="pinKey('1')">1</button>
+    <button type="button" onclick="pinKey('2')">2</button>
+    <button type="button" onclick="pinKey('3')">3</button>
+    <button type="button" onclick="pinKey('4')">4</button>
+    <button type="button" onclick="pinKey('5')">5</button>
+    <button type="button" onclick="pinKey('6')">6</button>
+    <button type="button" onclick="pinKey('7')">7</button>
+    <button type="button" onclick="pinKey('8')">8</button>
+    <button type="button" onclick="pinKey('9')">9</button>
+    <button type="button" class="ghost" onclick="pinClear()">Canc</button>
+    <button type="button" onclick="pinKey('0')">0</button>
+    <button type="button" class="ghost" onclick="pinBack()">⌫</button>
+  </div>
+</div>
+
 <main id="app"></main>
 <nav id="nav"></nav>
 <script>
 const K='totalbar_v2';
+const PK='totalbar_pin_hash';
 const MS=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const WD=['dom','lun','mar','mer','gio','ven','sab'];
 let S;
@@ -75,6 +112,110 @@ const e0=n=>nf0.format(n||0),e2=n=>nf2.format(n||0);
 const pct=(a,b)=>b?((a-b)/b*100):null;
 const pc=p=>p===null?'n.d.':'<span class="'+(p>=0?'pos':'neg')+'">'+(p>=0?'+':'')+p.toFixed(1).replace('.',',')+'%</span>';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* --- Gestione PIN 6 cifre --- */
+let pinBuf='', pinMode='unlock', pinTemp='', unlocked=false;
+async function sha256(str){
+  if(window.crypto&&crypto.subtle){
+    const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('TB_SALT_'+str));
+    return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  }
+  let h=0;for(let i=0;i<str.length;i++){h=((h<<5)-h)+str.charCodeAt(i);h|=0;}return 'h'+h;
+}
+function updatePinDots(isErr){
+  const el=document.getElementById('pinDots');
+  if(!el)return;
+  el.className='pin-dots'+(isErr?' err':'');
+  const spans=el.querySelectorAll('span');
+  spans.forEach((s,i)=>s.className=i<pinBuf.length?'fill':'');
+}
+function openPinScreen(mode){
+  pinMode=mode;pinBuf='';pinTemp='';
+  const ov=document.getElementById('pinOverlay');
+  const ti=document.getElementById('pinTitle');
+  const su=document.getElementById('pinSub');
+  if(mode==='setup'){
+    ti.textContent='Crea PIN a 6 cifre';
+    su.textContent='Scegli il codice per proteggere TotalBar';
+  }else if(mode==='change_old'){
+    ti.textContent='PIN attuale';
+    su.textContent='Inserisci il PIN attuale per cambiarlo';
+  }else if(mode==='change_new'){
+    ti.textContent='Nuovo PIN a 6 cifre';
+    su.textContent='Inserisci il nuovo codice a 6 cifre';
+  }else{
+    ti.textContent='TotalBar bloccato';
+    su.textContent='Inserisci il PIN a 6 cifre';
+  }
+  updatePinDots(false);
+  ov.classList.remove('hidden');
+}
+function lockApp(){
+  unlocked=false;
+  openPinScreen(localStorage.getItem(PK)?'unlock':'setup');
+}
+function pinClear(){pinBuf='';updatePinDots(false);}
+function pinBack(){pinBuf=pinBuf.slice(0,-1);updatePinDots(false);}
+async function pinKey(d){
+  if(pinBuf.length>=6)return;
+  pinBuf+=d;
+  updatePinDots(false);
+  if(pinBuf.length===6){
+    const code=pinBuf;
+    setTimeout(async()=>{
+      if(pinMode==='setup'||pinMode==='change_new'){
+        pinTemp=code;
+        pinBuf='';
+        pinMode='confirm';
+        document.getElementById('pinTitle').textContent='Conferma PIN';
+        document.getElementById('pinSub').textContent='Reinserisci le 6 cifre per conferma';
+        updatePinDots(false);
+      }else if(pinMode==='confirm'){
+        if(code===pinTemp){
+          const h=await sha256(code);
+          localStorage.setItem(PK,h);
+          unlocked=true;
+          document.getElementById('pinOverlay').classList.add('hidden');
+          msg='PIN salvato correttamente.';
+          render();
+          if(S.gasUrl)syncFromDrive(true);
+        }else{
+          updatePinDots(true);
+          document.getElementById('pinSub').textContent='I codici non coincidono, riprova';
+          setTimeout(()=>{openPinScreen('setup');},650);
+        }
+      }else if(pinMode==='change_old'){
+        const h=await sha256(code);
+        if(h===localStorage.getItem(PK)){
+          openPinScreen('change_new');
+        }else{
+          updatePinDots(true);
+          document.getElementById('pinSub').textContent='PIN errato';
+          setTimeout(()=>{pinBuf='';updatePinDots(false);},500);
+        }
+      }else{
+        const h=await sha256(code);
+        if(h===localStorage.getItem(PK)){
+          unlocked=true;
+          document.getElementById('pinOverlay').classList.add('hidden');
+          render();
+          if(S.gasUrl)syncFromDrive(true);
+        }else{
+          updatePinDots(true);
+          document.getElementById('pinSub').textContent='PIN errato, riprova';
+          setTimeout(()=>{pinBuf='';updatePinDots(false);},500);
+        }
+      }
+    },120);
+  }
+}
+// Riblocca automaticamente quando l'app passa in background / si spegne lo schermo
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden&&localStorage.getItem(PK)){
+    unlocked=false;
+    openPinScreen('unlock');
+  }
+});
 
 function data(){
   const inc=Object.assign({},S.base.inc,S.loc.inc);
@@ -191,7 +332,8 @@ function head(){
   const badge=S.gasUrl
     ?(syncing?'<span class="badge">Sync…</span>':'<span class="badge" onclick="syncFromDrive(false)" style="cursor:pointer" title="Tocca per aggiornare da Drive">↻ Drive</span>')
     :'<span class="badge warn" onclick="tab=\'alt\';sub=\'dat\';render()" style="cursor:pointer">Collega Drive</span>';
-  return '<div class="top"><h1>TotalBar '+badge+'</h1><select onchange="Y=+this.value;render()">'+yearsList().map(y=>'<option '+(y===Y?'selected':'')+'>'+y+'</option>').join('')+'</select></div>';
+  const lockBtn='<span class="badge" onclick="lockApp()" style="cursor:pointer" title="Blocca app">🔒</span>';
+  return '<div class="top"><h1>TotalBar '+badge+' '+lockBtn+'</h1><select onchange="Y=+this.value;render()">'+yearsList().map(y=>'<option '+(y===Y?'selected':'')+'>'+y+'</option>').join('')+'</select></div>';
 }
 function home(){
   const {inc,fat}=data();
@@ -291,6 +433,7 @@ function saveGas(){
 function dati(){
   const nl=Object.keys(S.loc.inc).length+S.loc.fat.length;
   return head()+
+    '<div class="card"><b>Sicurezza PIN (6 cifre)</b><p class="s">L\'app si blocca automaticamente quando chiudi o metti in background lo schermo.</p><button class="btn o" onclick="openPinScreen(\'change_old\')">Cambia PIN a 6 cifre</button></div>'+
     '<div class="card"><b>Sincronizzazione Automatica Google Drive</b><p class="s">Collega lo script Google Apps Script per leggere automaticamente <b>TotalBar.xlsm</b> da Drive a ogni apertura dell\'app.</p>'+
     '<label>URL Web App (Google Apps Script)</label><input id="gurl" placeholder="https://script.google.com/macros/s/.../exec" value="'+esc(S.gasUrl||'')+'">'+
     '<label>Token Sicurezza</label><input id="gtok" value="'+esc(S.gasToken||'TotalBar2026')+'">'+
@@ -376,14 +519,20 @@ function altro(){
 }
 const TABS=[['home','Home'],['inc','Incassi'],['fat','Fatture'],['net','Netto'],['add','Aggiungi'],['alt','Altro']];
 function render(){
+  if(!unlocked)return;
   const v={home:home,inc:incassi,fat:fatture,net:netto,add:add,alt:altro}[tab];
   document.getElementById('app').innerHTML=v();
   document.getElementById('nav').innerHTML=TABS.map(t=>'<button class="'+(t[0]===tab?'on':'')+'" onclick="go(\''+t[0]+'\')">'+t[1]+'</button>').join('');
   if(tab==='fat')renderList();
 }
 function go(t){tab=t;if(t!=='add'&&t!=='alt')msg='';render();window.scrollTo(0,0)}
-render();
-if(S.gasUrl)syncFromDrive(true);
+
+// Avvio protetto da PIN
+if(localStorage.getItem(PK)){
+  openPinScreen('unlock');
+}else{
+  openPinScreen('setup');
+}
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script>
 </body>
