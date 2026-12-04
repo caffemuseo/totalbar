@@ -1,4 +1,4 @@
-const CACHE_NAME = 'totalbar-pwa-v4';
+const CACHE_NAME = 'totalbar-pwa-v5';
 const ASSETS = [
   './',
   './index.html',

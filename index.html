@@ -52,13 +52,16 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{font-size:11px;color
 .badge{font-size:11px;padding:2px 7px;border-radius:99px;background:var(--ac2);color:var(--ac);font-weight:600}
 .badge.warn{background:rgba(239,138,126,.15);color:var(--rd)}
 
-/* Schermata blocco PIN */
+/* Schermata blocco PIN + Biometria */
 #pinOverlay{position:fixed;inset:0;background:var(--bg);z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;user-select:none}
 #pinOverlay.hidden{display:none}
-.pin-logo{width:56px;height:56px;border-radius:16px;border:2px solid var(--ac);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;color:var(--ac);margin-bottom:14px}
+.pin-logo{width:56px;height:56px;border-radius:16px;border:2px solid var(--ac);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:22px;color:var(--ac);margin-bottom:12px}
 .pin-title{font-size:19px;font-weight:700;margin-bottom:4px}
-.pin-sub{font-size:13px;color:var(--mu);margin-bottom:22px;text-align:center;min-height:18px}
-.pin-dots{display:flex;gap:14px;margin-bottom:26px}
+.pin-sub{font-size:13px;color:var(--mu);margin-bottom:14px;text-align:center;min-height:18px;max-width:300px}
+.bio-cta{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--ac2);color:var(--ac);border:1px solid var(--ac);border-radius:99px;padding:10px 18px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:18px;-webkit-tap-highlight-color:transparent}
+.bio-cta:active{background:var(--ac);color:#141412}
+.bio-cta.hidden{display:none}
+.pin-dots{display:flex;gap:14px;margin-bottom:22px}
 .pin-dots span{width:14px;height:14px;border-radius:50%;border:2px solid var(--bd);transition:all .15s}
 .pin-dots span.fill{background:var(--ac);border-color:var(--ac);transform:scale(1.1)}
 .pin-dots.err span{border-color:var(--rd);background:var(--rd)}
@@ -66,6 +69,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{font-size:11px;color
 .pin-pad button{height:72px;border-radius:50%;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:24px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
 .pin-pad button:active{background:var(--ac);color:#141412;border-color:var(--ac)}
 .pin-pad button.ghost{background:transparent;border-color:transparent;font-size:15px;color:var(--mu)}
+.pin-pad button.bio{border-color:var(--ac);color:var(--ac);background:var(--ac2)}
+.pin-pad button.bio:active{background:var(--ac);color:#141412}
 </style>
 </head>
 <body>
@@ -73,6 +78,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{font-size:11px;color
   <div class="pin-logo">TB</div>
   <div class="pin-title" id="pinTitle">Inserisci PIN</div>
   <div class="pin-sub" id="pinSub">Sblocca TotalBar</div>
+  <button type="button" id="bioCtaBtn" class="bio-cta hidden" onclick="bioCtaClick()">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
+    <span id="bioCtaText">Sblocca con impronta / volto</span>
+  </button>
   <div class="pin-dots" id="pinDots"><span></span><span></span><span></span><span></span><span></span><span></span></div>
   <div class="pin-pad">
     <button type="button" onclick="pinKey('1')">1</button>
@@ -84,7 +93,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{font-size:11px;color
     <button type="button" onclick="pinKey('7')">7</button>
     <button type="button" onclick="pinKey('8')">8</button>
     <button type="button" onclick="pinKey('9')">9</button>
-    <button type="button" class="ghost" onclick="pinClear()">Canc</button>
+    <button type="button" id="bioPadBtn" class="ghost" onclick="bioPadAction()">Canc</button>
     <button type="button" onclick="pinKey('0')">0</button>
     <button type="button" class="ghost" onclick="pinBack()">⌫</button>
   </div>
@@ -95,6 +104,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}th{font-size:11px;color
 <script>
 const K='totalbar_v2';
 const PK='totalbar_pin_hash';
+const BK='totalbar_bio_cred';
 const MS=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
 const WD=['dom','lun','mar','mer','gio','ven','sab'];
 let S;
@@ -113,8 +123,161 @@ const pct=(a,b)=>b?((a-b)/b*100):null;
 const pc=p=>p===null?'n.d.':'<span class="'+(p>=0?'pos':'neg')+'">'+(p>=0?'+':'')+p.toFixed(1).replace('.',',')+'%</span>';
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-/* --- Gestione PIN 6 cifre --- */
-let pinBuf='', pinMode='unlock', pinTemp='', unlocked=false;
+/* --- Gestione PIN 6 cifre + WebAuthn Biometria --- */
+let pinBuf='', pinMode='unlock', pinTemp='', unlocked=false, bioBusy=false;
+const FP_SVG='<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>';
+
+function b64uEncode(buf){
+  const bytes=new Uint8Array(buf);
+  let bin='';
+  for(let i=0;i<bytes.length;i++)bin+=String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function b64uDecode(str){
+  str=str.replace(/-/g,'+').replace(/_/g,'/');
+  while(str.length%4)str+='=';
+  const bin=atob(str);
+  const bytes=new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+  return bytes;
+}
+function hasWebAuthn(){
+  return !!(window.PublicKeyCredential && navigator.credentials && navigator.credentials.create);
+}
+function hasBiometric(){
+  return hasWebAuthn() && !!localStorage.getItem(BK);
+}
+
+async function setupBiometric(fromSettings=false){
+  if(!hasWebAuthn()){
+    msg='Biometria non supportata su questo browser/dispositivo.';
+    if(fromSettings)render();
+    return false;
+  }
+  bioBusy=true;
+  try{
+    const challenge=crypto.getRandomValues(new Uint8Array(32));
+    const userId=crypto.getRandomValues(new Uint8Array(16));
+    const cred=await navigator.credentials.create({
+      publicKey:{
+        challenge,
+        rp:{name:'TotalBar',id:location.hostname},
+        user:{id:userId,name:'totalbar@local',displayName:'Titolare TotalBar'},
+        pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],
+        authenticatorSelection:{
+          authenticatorAttachment:'platform',
+          userVerification:'required',
+          residentKey:'preferred'
+        },
+        timeout:60000
+      }
+    });
+    if(cred&&cred.rawId){
+      localStorage.setItem(BK,b64uEncode(cred.rawId));
+      msg='Sblocco biometrico attivato con successo.';
+      bioBusy=false;
+      if(fromSettings)render();
+      return true;
+    }
+  }catch(e){
+    msg='Attivazione biometria non riuscita ('+(e&&e.name?e.name:'annullata')+').';
+    if(fromSettings)render();
+  }
+  bioBusy=false;
+  return false;
+}
+
+function disableBiometric(){
+  localStorage.removeItem(BK);
+  msg='Sblocco biometrico disattivato. Resta attivo il PIN a 6 cifre.';
+  render();
+}
+
+async function unlockWithBiometric(){
+  if(bioBusy||!hasBiometric())return;
+  bioBusy=true;
+  const su=document.getElementById('pinSub');
+  if(su)su.textContent='Appoggia il dito o inquadra il volto…';
+  try{
+    const credId=b64uDecode(localStorage.getItem(BK));
+    const challenge=crypto.getRandomValues(new Uint8Array(32));
+    const assertion=await navigator.credentials.get({
+      publicKey:{
+        challenge,
+        rpId:location.hostname,
+        allowCredentials:[{type:'public-key',id:credId,transports:['internal']}],
+        userVerification:'required',
+        timeout:60000
+      }
+    });
+    if(assertion){
+      bioBusy=false;
+      completeUnlock();
+      return;
+    }
+  }catch(e){
+    if(su)su.textContent='Tocca il pulsante impronta o digita il PIN a 6 cifre';
+  }
+  bioBusy=false;
+}
+
+function completeUnlock(){
+  unlocked=true;
+  pinBuf='';
+  document.getElementById('pinOverlay').classList.add('hidden');
+  render();
+  if(S.gasUrl)syncFromDrive(true);
+}
+
+function updateBioControls(){
+  const btn=document.getElementById('bioPadBtn');
+  const cta=document.getElementById('bioCtaBtn');
+  const ctaTxt=document.getElementById('bioCtaText');
+  if(cta){
+    if(pinMode==='unlock'&&hasBiometric()){
+      cta.classList.remove('hidden');
+      if(ctaTxt)ctaTxt.textContent='Sblocca con impronta / volto';
+    }else if(pinMode==='unlock'&&hasWebAuthn()&&!hasBiometric()){
+      cta.classList.remove('hidden');
+      if(ctaTxt)ctaTxt.textContent='Attiva impronta / volto';
+    }else{
+      cta.classList.add('hidden');
+    }
+  }
+  if(!btn)return;
+  if(pinMode==='unlock'&&hasBiometric()&&pinBuf.length===0){
+    btn.className='bio';
+    btn.innerHTML=FP_SVG;
+    btn.title='Sblocca con impronta o volto';
+  }else{
+    btn.className='ghost';
+    btn.textContent='Canc';
+    btn.title='Cancella';
+  }
+}
+async function bioCtaClick(){
+  if(hasBiometric()){
+    unlockWithBiometric();
+  }else if(hasWebAuthn()){
+    const ok=await setupBiometric(false);
+    if(ok){
+      updateBioControls();
+      const su=document.getElementById('pinSub');
+      if(su)su.textContent='Impronta registrata! Tocca di nuovo per sbloccare';
+    }else{
+      const su=document.getElementById('pinSub');
+      if(su)su.textContent=msg||'Riprova oppure digita il PIN a 6 cifre';
+    }
+  }
+}
+function bioPadAction(){
+  if(pinMode==='unlock'&&hasBiometric()&&pinBuf.length===0){
+    unlockWithBiometric();
+  }else{
+    pinClear();
+  }
+}
+
 async function sha256(str){
   if(window.crypto&&crypto.subtle){
     const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('TB_SALT_'+str));
@@ -128,15 +291,16 @@ function updatePinDots(isErr){
   el.className='pin-dots'+(isErr?' err':'');
   const spans=el.querySelectorAll('span');
   spans.forEach((s,i)=>s.className=i<pinBuf.length?'fill':'');
+  updateBioControls();
 }
-function openPinScreen(mode){
+function openPinScreen(mode,autoPromptBio=false){
   pinMode=mode;pinBuf='';pinTemp='';
   const ov=document.getElementById('pinOverlay');
   const ti=document.getElementById('pinTitle');
   const su=document.getElementById('pinSub');
   if(mode==='setup'){
     ti.textContent='Crea PIN a 6 cifre';
-    su.textContent='Scegli il codice per proteggere TotalBar';
+    su.textContent='Scegli il codice di riserva per TotalBar';
   }else if(mode==='change_old'){
     ti.textContent='PIN attuale';
     su.textContent='Inserisci il PIN attuale per cambiarlo';
@@ -145,14 +309,17 @@ function openPinScreen(mode){
     su.textContent='Inserisci il nuovo codice a 6 cifre';
   }else{
     ti.textContent='TotalBar bloccato';
-    su.textContent='Inserisci il PIN a 6 cifre';
+    su.textContent=hasBiometric()?'Usa impronta/volto oppure digita il PIN':'Inserisci il PIN a 6 cifre';
   }
   updatePinDots(false);
   ov.classList.remove('hidden');
+  if(mode==='unlock'&&autoPromptBio&&hasBiometric()){
+    setTimeout(()=>unlockWithBiometric(),250);
+  }
 }
 function lockApp(){
   unlocked=false;
-  openPinScreen(localStorage.getItem(PK)?'unlock':'setup');
+  openPinScreen(localStorage.getItem(PK)?'unlock':'setup',false);
 }
 function pinClear(){pinBuf='';updatePinDots(false);}
 function pinBack(){pinBuf=pinBuf.slice(0,-1);updatePinDots(false);}
@@ -174,11 +341,13 @@ async function pinKey(d){
         if(code===pinTemp){
           const h=await sha256(code);
           localStorage.setItem(PK,h);
-          unlocked=true;
-          document.getElementById('pinOverlay').classList.add('hidden');
-          msg='PIN salvato correttamente.';
-          render();
-          if(S.gasUrl)syncFromDrive(true);
+          msg='PIN a 6 cifre salvato.';
+          completeUnlock();
+          if(hasWebAuthn()&&!localStorage.getItem(BK)){
+            tab='alt';sub='dat';render();
+            msg='PIN salvato! Tocca "Attiva impronta digitale / volto" qui sotto per abilitare la biometria.';
+            render();
+          }
         }else{
           updatePinDots(true);
           document.getElementById('pinSub').textContent='I codici non coincidono, riprova';
@@ -196,10 +365,7 @@ async function pinKey(d){
       }else{
         const h=await sha256(code);
         if(h===localStorage.getItem(PK)){
-          unlocked=true;
-          document.getElementById('pinOverlay').classList.add('hidden');
-          render();
-          if(S.gasUrl)syncFromDrive(true);
+          completeUnlock();
         }else{
           updatePinDots(true);
           document.getElementById('pinSub').textContent='PIN errato, riprova';
@@ -211,9 +377,9 @@ async function pinKey(d){
 }
 // Riblocca automaticamente quando l'app passa in background / si spegne lo schermo
 document.addEventListener('visibilitychange',()=>{
-  if(document.hidden&&localStorage.getItem(PK)){
+  if(document.hidden&&!bioBusy&&localStorage.getItem(PK)){
     unlocked=false;
-    openPinScreen('unlock');
+    openPinScreen('unlock',false);
   }
 });
 
@@ -432,8 +598,15 @@ function saveGas(){
 }
 function dati(){
   const nl=Object.keys(S.loc.inc).length+S.loc.fat.length;
+  const bioOn=hasBiometric();
+  const bioHtml=hasWebAuthn()
+    ?(bioOn
+      ?'<p class="pos" style="margin:6px 0 0;font-size:13px">✓ Impronta digitale / volto attivi</p><button class="btn o" onclick="disableBiometric()">Disattiva biometria</button>'
+      :'<button class="btn" onclick="setupBiometric(true)">Attiva impronta digitale / volto</button>')
+    :'<p class="s" style="margin:6px 0 0">Biometria WebAuthn non disponibile su questo browser.</p>';
+
   return head()+
-    '<div class="card"><b>Sicurezza PIN (6 cifre)</b><p class="s">L\'app si blocca automaticamente quando chiudi o metti in background lo schermo.</p><button class="btn o" onclick="openPinScreen(\'change_old\')">Cambia PIN a 6 cifre</button></div>'+
+    '<div class="card"><b>Sicurezza: Biometria e PIN (6 cifre)</b><p class="s">Sblocca con impronta/volto oppure con il PIN a 6 cifre. L\'app si blocca da sola quando passi ad un\'altra schermata.</p>'+bioHtml+'<button class="btn o" onclick="openPinScreen(\'change_old\')">Cambia PIN a 6 cifre</button></div>'+
     '<div class="card"><b>Sincronizzazione Automatica Google Drive</b><p class="s">Collega lo script Google Apps Script per leggere automaticamente <b>TotalBar.xlsm</b> da Drive a ogni apertura dell\'app.</p>'+
     '<label>URL Web App (Google Apps Script)</label><input id="gurl" placeholder="https://script.google.com/macros/s/.../exec" value="'+esc(S.gasUrl||'')+'">'+
     '<label>Token Sicurezza</label><input id="gtok" value="'+esc(S.gasToken||'TotalBar2026')+'">'+
@@ -527,11 +700,11 @@ function render(){
 }
 function go(t){tab=t;if(t!=='add'&&t!=='alt')msg='';render();window.scrollTo(0,0)}
 
-// Avvio protetto da PIN
+// Avvio protetto da PIN + Biometria
 if(localStorage.getItem(PK)){
-  openPinScreen('unlock');
+  openPinScreen('unlock',true);
 }else{
-  openPinScreen('setup');
+  openPinScreen('setup',false);
 }
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 </script>
